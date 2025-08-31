@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Hacked By Lost Attack</title>
+<style>
+  :root {
+    --bg: #0b0b0b;
+    --danger: #ff3b30;
+    --muted: #bdbdbd;
+  }
+  html,body { height:100%; margin:0; font-family: Inter, system-ui, Arial; background:var(--bg); color:#fff; }
+  .overlay {
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0.85));
+    z-index:9999; flex-direction:column; gap:20px; padding:20px; text-align:center;
+  }
+  h1 { margin:0; font-size:44px; color:var(--danger); letter-spacing:1px; }
+  p.lead { margin:0; color:var(--muted); font-size:18px; }
+  .panel { width:min(980px,95%); background:#071017; border-radius:12px; padding:18px; box-shadow:0 10px 30px rgba(0,0,0,.6); text-align:left; }
+  .status { display:flex; gap:12px; align-items:center; }
+  .dot { width:14px; height:14px; border-radius:50%; background:var(--danger); box-shadow:0 0 12px var(--danger); }
+  .bar {
+    height:18px; background:#032029; border-radius:9px; overflow:hidden; margin-top:12px;
+  }
+  .bar > i { display:block; height:100%; width:0%; background:linear-gradient(90deg,#ff6b6b,#ff3b30); transition:width .3s linear; }
+  .files { max-height:240px; overflow:auto; margin-top:12px; background:#02121a; border-radius:8px; padding:8px; color:#9fd3e0; font-family: monospace; font-size:14px; }
+  .controls { display:flex; gap:10px; margin-top:14px; justify-content:flex-end; }
+  button { padding:10px 14px; border-radius:8px; border:0; font-weight:600; cursor:pointer; }
+  .abort { background:#fff; color:#111; }
+  .reveal { background:transparent; border:1px solid #2bff9e; color:#2bff9e; }
+  .final { display:none; margin-top:12px; padding:12px; border-radius:8px; background:#062a1f; color:#9ff0c4; font-weight:700; }
+  /* full-screen fake terminal at the bottom */
+  .term {
+    margin-top:12px; background:#000814; color:#7ef0ff; padding:12px; border-radius:8px; height:140px; overflow:auto; font-family:monospace; font-size:13px;
+  }
+  /* small mobile friendly */
+  @media (max-width:600px){
+    h1{font-size:28px}
+  }
+</style>
+</head>
+<body>
+<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+  <h1>System Hacked By Lost Attack</h1>
+  <p class="lead">Multiple drives compromised — automatic containment in progress.</p>
+
+  <div class="panel" id="panel">
+    <div class="status">
+      <div class="dot" aria-hidden="true"></div>
+      <div>
+        <div style="font-weight:700;">Locking user files...</div>
+        <div style="font-size:13px;color:var(--muted);">Locking file</div>
+      </div>
+    </div>
+
+    <div class="bar" aria-hidden="true" id="progressBar"><i></i></div>
+
+    <div class="files" id="fileList" aria-live="polite">
+      <!-- file list inserted by JS -->
+    </div>
+
+    <div class="term" id="termConsole" aria-live="polite">
+      Initializing secure encryption subsystem...<br>
+    </div>
+
+    <div class="controls">
+      <button class="abort" id="abortBtn">Abort</button>
+      <button class="reveal" id="revealBtn">Reveal</button>
+    </div>
+
+    <div class="final" id="finalMsg">Just a prank — 😅 Nothing harmed. Say sorry & give cookies 🍪</div>
+  </div>
+</div>
+
+<script>
+  // harmless fake file names to "encrypt"
+  const files = [
+    "Photos/holiday_2023/beach.jpg",
+    "Documents/Taxes/2024_tax.xlsx",
+    "Work/ProjectX/presentation_final.pptx",
+    "Notes/todo.txt",
+    "Music/favorites/roadtrip.mp3",
+    "Videos/birthday.mp4",
+    "Archive/old_backup.zip",
+    "Passwords/passwords_backup.kdbx",
+    "Projects/code/app_main.js",
+    "Designs/logo.svg"
+  ];
+
+  const fileList = document.getElementById('fileList');
+  const bar = document.querySelector('#progressBar > i');
+  const term = document.getElementById('termConsole');
+  const overlay = document.getElementById('overlay');
+  const finalMsg = document.getElementById('finalMsg');
+  let progress = 0;
+  let encryptedCount = 0;
+  let running = true;
+
+  // play a subtle beep using WebAudio (harmless)
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function beep(freq=880, duration=0.08) {
+    if (!audioCtx) return;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'sine';
+    o.frequency.value = freq;
+    g.gain.value = 0.03;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    setTimeout(()=>{ o.stop(); }, duration*1000);
+  }
+
+  // populate initial list
+  files.forEach(f => {
+    const el = document.createElement('div');
+    el.textContent = f;
+    fileList.appendChild(el);
+  });
+
+  // fake terminal logging
+  function logTerm(text){
+    term.innerHTML += text + '<br>';
+    term.scrollTop = term.scrollHeight;
+  }
+
+  // simulate encryption progress
+  function startFakeEncryption(){
+    const total = files.length * 3 + 8; // steps to make it feel longer
+    const interval = setInterval(()=>{
+      if (!running) { clearInterval(interval); return; }
+      progress++;
+      const pct = Math.min(100, Math.floor((progress/total)*100));
+      bar.style.width = pct + '%';
+
+      // pick a random file to "encrypt" sometimes
+      if (Math.random() > 0.4 && encryptedCount < files.length) {
+        const idx = encryptedCount;
+        const item = fileList.children[idx];
+        if (item) {
+          item.textContent = item.textContent + "  [***ENCRYPTED***]";
+          item.style.color = "#ffb3b3";
+          logTerm("Encrypted: " + item.textContent);
+          beep(600 + Math.random()*800, 0.05);
+          encryptedCount++;
+        }
+      } else {
+        logTerm("Processing block " + progress + " / " + total + " ...");
+      }
+
+      // small glitch effects
+      if (Math.random() > 0.92) {
+        overlay.style.background = 'linear-gradient(180deg, rgba(30,0,0,0.55), rgba(0,0,0,0.85))';
+        setTimeout(()=> overlay.style.background = 'linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0.85))', 250);
+      }
+
+      if (pct >= 100) {
+        clearInterval(interval);
+        finishPrank();
+      }
+    }, 700);
+  }
+
+  function finishPrank(){
+    logTerm("Finalizing... cleaning up traces.");
+    beep(1200, 0.12);
+    setTimeout(()=>{
+      finalMsg.style.display = 'block';
+      finalMsg.textContent = "locking your file pls click reveal";
+      // keep overlay visible until reveal
+      running = false;
+    }, 1000);
+  }
+
+  // buttons
+  document.getElementById('abortBtn').addEventListener('click', ()=>{
+    running = false;
+    bar.style.width = '0%';
+    logTerm("User aborted the process. System stable.");
+    finalMsg.style.display = 'block';
+    finalMsg.textContent = "telegrame @Zero_Eror007";
+    beep(300, 0.12);
+  });
+
+  document.getElementById('revealBtn').addEventListener('click', ()=>{
+    // remove overlay with a friendly reveal
+    overlay.style.transition = 'opacity .6s ease, transform .6s ease';
+    overlay.style.opacity = '0';
+    overlay.style.transform = 'scale(.98)';
+    setTimeout(()=> overlay.remove(), 650);
+    // optional: show a small fun alert
+    setTimeout(()=> alert("កាដួយម៉ែហែង"), 400);
+  });
+
+  // start on load (but allow audio context resume on user gesture if blocked)
+  window.addEventListener('load', ()=>{
+    // many browsers block audio until user gesture; resume if possible when user interacts
+    document.body.addEventListener('click', ()=> {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }, { once:true });
+
+    logTerm("Launching fake encryption engine v1.0");
+    setTimeout(()=> startFakeEncryption(), 800);
+  });
+</script>
+</body>
+</html>
